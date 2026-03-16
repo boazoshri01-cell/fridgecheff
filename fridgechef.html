@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FridgeChef">
+<meta name="theme-color" content="#639922">
+<title>FridgeChef 🍳 שף המקרר</title>
+<style>
+  :root {
+    --green: #639922; --green-light: #EAF3DE; --green-dark: #27500A;
+    --orange: #BA7517; --orange-light: #FAEEDA; --orange-dark: #633806;
+    --pink: #D4537E; --pink-light: #FBEAF0; --pink-dark: #72243E;
+    --teal: #1D9E75; --teal-light: #E1F5EE; --teal-dark: #085041;
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #ededea;
+    --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --radius: 10px; --radius-lg: 14px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2c;
+      --text: #f0ede8; --text2: #b4b2a9; --text3: #888780;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --green-light: #1a2e0a; --green-dark: #9fd054;
+      --orange-light: #2e1e05; --orange-dark: #f0a830;
+      --teal-light: #042e20; --teal-dark: #4ecba0;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 16px; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+
+  /* Header */
+  .header { padding: 12px 16px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); background: var(--bg); flex-shrink: 0; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .header-text { flex: 1; min-width: 0; }
+  .header-text h1 { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .header-text p { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .lang-toggle { display: flex; gap: 2px; background: var(--bg2); border-radius: 18px; padding: 2px; flex-shrink: 0; }
+  .lang-btn { border: none; background: none; padding: 4px 10px; border-radius: 14px; font-size: 11px; cursor: pointer; color: var(--text2); transition: all 0.18s; font-family: var(--font); }
+  .lang-btn.active { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 0 0 0.5px var(--border2); }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg); flex-shrink: 0; }
+  .tab { flex: 1; padding: 11px 8px; font-size: 13px; cursor: pointer; color: var(--text2); border-bottom: 2.5px solid transparent; transition: all 0.18s; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font); }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); font-weight: 600; }
+
+  /* Scrollable content */
+  .pane { flex: 1; overflow-y: auto; padding: 12px 14px; -webkit-overflow-scrolling: touch; }
+
+  /* Search */
+  .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search-row input { flex: 1; padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 14px; background: var(--bg2); color: var(--text); font-family: var(--font); outline: none; }
+  .search-row input:focus { border-color: var(--green); }
+  .filter-btn { padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); background: var(--bg2); color: var(--text2); font-size: 12px; cursor: pointer; white-space: nowrap; font-family: var(--font); }
+  .filter-btn.on { background: var(--green-light); color: var(--green-dark); border-color: var(--green); }
+
+  /* Category chips */
+  .categories { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; scrollbar-width: none; }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat-chip { padding: 5px 13px; border-radius: 18px; font-size: 12px; border: 0.5px solid var(--border); cursor: pointer; background: var(--bg2); color: var(--text2); white-space: nowrap; transition: all 0.18s; font-family: var(--font); }
+  .cat-chip.active { background: var(--orange-light); color: var(--orange-dark); border-color: var(--orange); font-weight: 600; }
+
+  /* Ingredients grid */
+  .ingredients-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 80px; }
+  @media (min-width: 360px) { .ingredients-grid { grid-template-columns: repeat(3, 1fr); } }
+  .ing-card { border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 10px 10px; cursor: pointer; transition: all 0.18s; display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--bg); text-align: center; user-select: none; }
+  .ing-card:active { transform: scale(0.96); }
+  .ing-card.selected { background: var(--green-light); border-color: var(--green); }
+  .ing-emoji { font-size: 26px; line-height: 1; }
+  .ing-name { font-size: 12px; color: var(--text); line-height: 1.3; }
+  .ing-check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; transition: all 0.18s; margin-top: 2px; }
+  .ing-card.selected .ing-check { background: var(--green); border-color: var(--green); }
+  .ing-card.selected .ing-check::after { content: ''; display: block; width: 5px; height: 8px; border: 2px solid white; border-top: none; border-left: none; transform: rotate(45deg) translateY(-1px); }
+
+  /* Selected bar (sticky bottom) */
+  .selected-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--bg); border-top: 0.5px solid var(--border); padding: 10px 14px 18px; display: none; }
+  .selected-bar.show { display: block; }
+  .selected-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .selected-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .sel-tag { background: var(--green-light); border: 0.5px solid var(--green); border-radius: 12px; padding: 3px 10px; font-size: 11px; color: var(--green-dark); }
+  .get-recipes-btn { width: 100%; padding: 12px; background: var(--green); color: white; border: none; border-radius: var(--radius-lg); font-size: 15px; cursor: pointer; font-weight: 600; font-family: var(--font); transition: opacity 0.18s; }
+  .get-recipes-btn:active { opacity: 0.8; }
+
+  /* Recipes */
+  .recipes-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .recipe-card { border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; background: var(--bg); }
+  .recipe-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .recipe-emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
+  .recipe-title { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .recipe-meta { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .meta-tag { font-size: 11px; padding: 2px 8px; border-radius: 9px; }
+  .time-tag { background: var(--orange-light); color: var(--orange-dark); }
+  .diff-tag { background: var(--teal-light); color: var(--teal-dark); }
+  .recipe-desc { font-size: 13px; color: var(--text2); line-height: 1.5; margin-bottom: 10px; }
+  .ing-match { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .match-chip { font-size: 11px; padding: 2px 8px; border-radius: 9px; }
+  .match-have { background: var(--green-light); color: var(--green-dark); }
+  .match-need { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+  .view-recipe-btn { font-size: 13px; color: var(--green); background: none; border: 0.5px solid var(--green); border-radius: var(--radius); padding: 8px 14px; cursor: pointer; font-family: var(--font); width: 100%; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 3rem 1rem; color: var(--text2); font-size: 14px; }
+  .spinner { width: 28px; height: 28px; border: 2.5px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text2); font-size: 14px; line-height: 1.6; }
+  .empty-icon { font-size: 48px; display: block; margin-bottom: 12px; }
+
+  /* API Key prompt */
+  .apikey-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 16px; }
+  .apikey-box label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .apikey-box input { width: 100%; padding: 9px 12px; border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 13px; background: var(--bg); color: var(--text); font-family: var(--font); outline: none; }
+  .apikey-box input:focus { border-color: var(--green); }
+  .apikey-note { font-size: 11px; color: var(--text3); margin-top: 6px; }
+  .save-key-btn { margin-top: 8px; padding: 8px 16px; background: var(--green); color: white; border: none; border-radius: var(--radius); font-size: 13px; cursor: pointer; font-family: var(--font); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">🍳</div>
+    <div class="header-text">
+      <h1 id="app-title">FridgeChef</h1>
+      <p id="app-sub">בחר מצרכים וקבל מתכונים</p>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn" onclick="setLang('he')">עב</button>
+      <button class="lang-btn active" onclick="setLang('both')">Both</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('fridge')" id="tab-fridge">🧊 המקרר</button>
+    <button class="tab" onclick="switchTab('recipes')" id="tab-recipes">📋 מתכונים</button>
+    <button class="tab" onclick="switchTab('settings')" id="tab-settings">⚙️ הגדרות</button>
+  </div>
+
+  <!-- Fridge Pane -->
+  <div class="pane" id="pane-fridge">
+    <div class="search-row">
+      <input type="text" id="search-ing" placeholder="חפש... / Search..." oninput="filterIngredients()">
+      <button class="filter-btn" id="filter-selected-btn" onclick="toggleFilterSelected()">✓ נבחרו</button>
+    </div>
+    <div class="categories" id="cat-list"></div>
+    <div class="ingredients-grid" id="ing-grid"></div>
+  </div>
+
+  <!-- Recipes Pane -->
+  <div class="pane" id="pane-recipes" style="display:none">
+    <div id="recipes-content">
+      <div class="empty-state">
+        <span class="empty-icon">🍽️</span>
+        בחר מצרכים מהמקרר ולחץ "קבל מתכונים"<br>
+        <small style="color:var(--text3)">Select ingredients and tap "Get Recipes"</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Pane -->
+  <div class="pane" id="pane-settings" style="display:none">
+    <div class="apikey-box">
+      <label>🔑 Anthropic API Key</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." oninput="checkKey()">
+      <p class="apikey-note">המפתח נשמר רק בדפדפן שלך ולא נשלח לשום מקום חוץ מ-Anthropic.<br>
+      קבל מפתח בחינם: <a href="https://console.anthropic.com" target="_blank" style="color:var(--green)">console.anthropic.com</a></p>
+      <button class="save-key-btn" onclick="saveKey()">שמור מפתח</button>
+    </div>
+    <p style="font-size:12px;color:var(--text3);line-height:1.6">
+      האפליקציה משתמשת ב-Claude AI של Anthropic כדי להציע מתכונים בהתאם למצרכים שבחרת.
+      ללא מפתח API, ניתן לגלוש בין מצרכים אך לא לקבל הצעות מתכונים.
+    </p>
+  </div>
+
+  <!-- Sticky bottom bar -->
+  <div class="selected-bar" id="selected-bar">
+    <div class="selected-label" id="selected-label">מצרכים נבחרו:</div>
+    <div class="selected-tags" id="selected-tags"></div>
+    <button class="get-recipes-btn" onclick="getRecipes()" id="get-btn">🍽️ קבל מתכונים / Get Recipes</button>
+  </div>
+</div>
+
+<script>
+const INGREDIENTS = [
+  { id:'eggs', he:'ביצים', en:'Eggs', emoji:'🥚', cat:'protein' },
+  { id:'cheese', he:'גבינה', en:'Cheese', emoji:'🧀', cat:'dairy' },
+  { id:'milk', he:'חלב', en:'Milk', emoji:'🥛', cat:'dairy' },
+  { id:'butter', he:'חמאה', en:'Butter', emoji:'🧈', cat:'dairy' },
+  { id:'yogurt', he:'יוגורט', en:'Yogurt', emoji:'🍶', cat:'dairy' },
+  { id:'tomato', he:'עגבנייה', en:'Tomato', emoji:'🍅', cat:'veggies' },
+  { id:'onion', he:'בצל', en:'Onion', emoji:'🧅', cat:'veggies' },
+  { id:'garlic', he:'שום', en:'Garlic', emoji:'🧄', cat:'veggies' },
+  { id:'potato', he:'תפוח אדמה', en:'Potato', emoji:'🥔', cat:'veggies' },
+  { id:'carrot', he:'גזר', en:'Carrot', emoji:'🥕', cat:'veggies' },
+  { id:'lettuce', he:'חסה', en:'Lettuce', emoji:'🥬', cat:'veggies' },
+  { id:'pepper', he:'פלפל', en:'Pepper', emoji:'🫑', cat:'veggies' },
+  { id:'mushroom', he:'פטריות', en:'Mushrooms', emoji:'🍄', cat:'veggies' },
+  { id:'zucchini', he:'קישוא', en:'Zucchini', emoji:'🥒', cat:'veggies' },
+  { id:'cucumber', he:'מלפפון', en:'Cucumber', emoji:'🥒', cat:'veggies' },
+  { id:'eggplant', he:'חציל', en:'Eggplant', emoji:'🍆', cat:'veggies' },
+  { id:'spinach', he:'תרד', en:'Spinach', emoji:'🌿', cat:'veggies' },
+  { id:'lemon', he:'לימון', en:'Lemon', emoji:'🍋', cat:'fruits' },
+  { id:'apple', he:'תפוח', en:'Apple', emoji:'🍎', cat:'fruits' },
+  { id:'banana', he:'בננה', en:'Banana', emoji:'🍌', cat:'fruits' },
+  { id:'orange', he:'תפוז', en:'Orange', emoji:'🍊', cat:'fruits' },
+  { id:'chicken', he:'עוף', en:'Chicken', emoji:'🍗', cat:'protein' },
+  { id:'beef', he:'בקר', en:'Beef', emoji:'🥩', cat:'protein' },
+  { id:'tuna', he:'טונה', en:'Tuna', emoji:'🐟', cat:'protein' },
+  { id:'salmon', he:'סלמון', en:'Salmon', emoji:'🐠', cat:'protein' },
+  { id:'pasta', he:'פסטה', en:'Pasta', emoji:'🍝', cat:'grains' },
+  { id:'rice', he:'אורז', en:'Rice', emoji:'🍚', cat:'grains' },
+  { id:'bread', he:'לחם', en:'Bread', emoji:'🍞', cat:'grains' },
+  { id:'pita', he:'פיתה', en:'Pita', emoji:'🫓', cat:'grains' },
+  { id:'oats', he:'שיבולת שועל', en:'Oats', emoji:'🌾', cat:'grains' },
+  { id:'olive_oil', he:'שמן זית', en:'Olive Oil', emoji:'🫙', cat:'pantry' },
+  { id:'salt', he:'מלח', en:'Salt', emoji:'🧂', cat:'pantry' },
+  { id:'flour', he:'קמח', en:'Flour', emoji:'🌾', cat:'pantry' },
+  { id:'sugar', he:'סוכר', en:'Sugar', emoji:'🍬', cat:'pantry' },
+  { id:'honey', he:'דבש', en:'Honey', emoji:'🍯', cat:'pantry' },
+  { id:'soy_sauce', he:'רוטב סויה', en:'Soy Sauce', emoji:'🍶', cat:'pantry' },
+  { id:'tomato_paste', he:'רסק עגבניות', en:'Tomato Paste', emoji:'🥫', cat:'pantry' },
+];
+
+const CATS = [
+  { id:'all', he:'הכל', en:'All' },
+  { id:'veggies', he:'ירקות', en:'Veggies' },
+  { id:'protein', he:'חלבון', en:'Protein' },
+  { id:'dairy', he:'חלב', en:'Dairy' },
+  { id:'grains', he:'דגנים', en:'Grains' },
+  { id:'fruits', he:'פירות', en:'Fruits' },
+  { id:'pantry', he:'מזווה', en:'Pantry' },
+];
+
+let selected = new Set(JSON.parse(localStorage.getItem('selected') || '[]'));
+let activeCat = 'all';
+let filterSelectedOnly = false;
+let lang = localStorage.getItem('lang') || 'both';
+let apiKey = localStorage.getItem('apiKey') || '';
+
+function saveKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  localStorage.setItem('apiKey', apiKey);
+  alert(lang==='en' ? 'API key saved!' : 'המפתח נשמר!');
+}
+function checkKey() {}
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('lang', l);
+  document.querySelectorAll('.lang-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['he','both','en'][i] === l);
+  });
+  renderAll();
+}
+
+function t(he, en) {
+  if (lang==='he') return he;
+  if (lang==='en') return en;
+  return he + ' / ' + en;
+}
+
+function renderAll() {
+  renderCats(); filterIngredients(); renderSelected();
+  document.getElementById('app-sub').textContent = t('בחר מצרכים וקבל מתכונים', 'Select ingredients and get recipes');
+  document.getElementById('tab-fridge').textContent = t('🧊 המקרר', '🧊 Fridge');
+  document.getElementById('tab-recipes').textContent = t('📋 מתכונים', '📋 Recipes');
+  document.getElementById('tab-settings').textContent = t('⚙️ הגדרות', '⚙️ Settings');
+}
+
+function renderCats() {
+  document.getElementById('cat-list').innerHTML = CATS.map(c =>
+    `<span class="cat-chip${activeCat===c.id?' active':''}" onclick="setCat('${c.id}')">${t(c.he,c.en)}</span>`
+  ).join('');
+}
+
+function setCat(id) { activeCat=id; renderCats(); filterIngredients(); }
+
+function filterIngredients() {
+  const q = document.getElementById('search-ing').value.toLowerCase();
+  const grid = document.getElementById('ing-grid');
+  let items = INGREDIENTS.filter(i => {
+    const matchCat = activeCat==='all' || i.cat===activeCat;
+    const matchQ = !q || i.he.includes(q) || i.en.toLowerCase().includes(q);
+    const matchSel = !filterSelectedOnly || selected.has(i.id);
+    return matchCat && matchQ && matchSel;
+  });
+  grid.innerHTML = items.map(i => `
+    <div class="ing-card${selected.has(i.id)?' selected':''}" onclick="toggle('${i.id}')">
+      <span class="ing-emoji">${i.emoji}</span>
+      <span class="ing-name">${lang==='he'?i.he:lang==='en'?i.en:i.he}</span>
+      <span class="ing-check"></span>
+    </div>`).join('');
+}
+
+function toggle(id) {
+  if (selected.has(id)) selected.delete(id); else selected.add(id);
+  localStorage.setItem('selected', JSON.stringify([...selected]));
+  filterIngredients();
+  renderSelected();
+}
+
+function renderSelected() {
+  const bar = document.getElementById('selected-bar');
+  const tags = document.getElementById('selected-tags');
+  const label = document.getElementById('selected-label');
+  if (selected.size===0) { bar.classList.remove('show'); return; }
+  bar.classList.add('show');
+  label.textContent = t(`${selected.size} מצרכים נבחרו:`, `${selected.size} ingredients selected:`);
+  tags.innerHTML = [...selected].slice(0,6).map(id => {
+    const ing = INGREDIENTS.find(i=>i.id===id);
+    return ing ? `<span class="sel-tag">${ing.emoji} ${lang==='he'?ing.he:lang==='en'?ing.en:ing.he}</span>` : '';
+  }).join('') + (selected.size>6 ? `<span class="sel-tag">+${selected.size-6}</span>` : '');
+  const btn = document.getElementById('get-btn');
+  btn.textContent = t('🍽️ קבל מתכונים', '🍽️ Get Recipes');
+}
+
+function toggleFilterSelected() {
+  filterSelectedOnly = !filterSelectedOnly;
+  const btn = document.getElementById('filter-selected-btn');
+  btn.classList.toggle('on', filterSelectedOnly);
+  filterIngredients();
+}
+
+function switchTab(tab) {
+  ['fridge','recipes','settings'].forEach(p => {
+    document.getElementById('pane-'+p).style.display = p===tab ? '' : 'none';
+    document.getElementById('tab-'+p).classList.toggle('active', p===tab);
+  });
+  document.getElementById('selected-bar').style.display = tab==='fridge' ? '' : 'none';
+  if (tab==='fridge') renderSelected();
+  if (tab==='settings') {
+    document.getElementById('api-key-input').value = apiKey;
+  }
+}
+
+async function getRecipes() {
+  if (selected.size===0) return;
+  if (!apiKey) {
+    switchTab('settings');
+    alert(t('אנא הכנס מפתח API תחילה', 'Please enter an API key first'));
+    return;
+  }
+  switchTab('recipes');
+  const content = document.getElementById('recipes-content');
+  content.innerHTML = `<div class="loading"><div class="spinner"></div>${t('מחפש מתכונים...', 'Finding recipes...')}</div>`;
+
+  const selItems = [...selected].map(id => {
+    const ing = INGREDIENTS.find(i=>i.id===id);
+    return ing ? `${ing.en} (${ing.he})` : id;
+  });
+
+  const prompt = `You are a helpful cooking assistant. The user has these ingredients: ${selItems.join(', ')}.
+Suggest 3 recipes. Respond ONLY with valid JSON (no markdown, no backticks):
+{"recipes":[{"name_he":"שם","name_en":"Name","emoji":"🍳","time_he":"20 דק'","time_en":"20 min","difficulty_he":"קל","difficulty_en":"Easy","description_he":"תיאור","description_en":"description","have":["ingredient_ids from user list"],"need":["extra ingredients in English"]}]}
+Use only these ingredient ids for the have field: ${[...selected].join(',')}.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1200, messages: [{ role:'user', content: prompt }] })
+    });
+    if (!res.ok) throw new Error('API error ' + res.status);
+    const data = await res.json();
+    const text = data.content.map(b=>b.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    renderRecipes(parsed.recipes);
+  } catch(e) {
+    content.innerHTML = `<div class="empty-state"><span class="empty-icon">⚠️</span>${t('שגיאה בקבלת מתכונים. בדוק את מפתח ה-API.', 'Error fetching recipes. Check your API key.')}</div>`;
+  }
+}
+
+function renderRecipes(recipes) {
+  const content = document.getElementById('recipes-content');
+  const title = t('מתכונים מוצעים עבורך 👇', 'Suggested recipes for you 👇');
+  content.innerHTML = `<div class="recipes-title">${title}</div>` + recipes.map(r => {
+    const name = lang==='he' ? r.name_he : lang==='en' ? r.name_en : `${r.name_he} / ${r.name_en}`;
+    const time = lang==='he' ? r.time_he : lang==='en' ? r.time_en : `${r.time_he}`;
+    const diff = lang==='he' ? r.difficulty_he : lang==='en' ? r.difficulty_en : r.difficulty_he;
+    const desc = lang==='he' ? r.description_he : lang==='en' ? r.description_en : r.description_he;
+    const haveChips = (r.have||[]).map(id => {
+      const ing = INGREDIENTS.find(i=>i.id===id);
+      return ing ? `<span class="match-chip match-have">${ing.emoji} ${lang==='he'?ing.he:ing.en}</span>` : '';
+    }).join('');
+    const needChips = (r.need||[]).map(n => `<span class="match-chip match-need">+ ${n}</span>`).join('');
+    const btnLabel = t(`📖 מתכון מלא של ${r.name_he}`, `📖 Full recipe for ${r.name_en}`);
+    const promptText = `תן לי את המתכון המלא ומפורט של ${r.name_he} / ${r.name_en}`;
+    return `<div class="recipe-card">
+      <div class="recipe-header">
+        <span class="recipe-emoji">${r.emoji}</span>
+        <div>
+          <div class="recipe-title">${name}</div>
+          <div class="recipe-meta">
+            <span class="meta-tag time-tag">⏱ ${time}</span>
+            <span class="meta-tag diff-tag">${diff}</span>
+          </div>
+        </div>
+      </div>
+      <div class="recipe-desc">${desc}</div>
+      <div class="ing-match">${haveChips}${needChips}</div>
+    </div>`;
+  }).join('');
+}
+
+// Init
+document.querySelectorAll('.lang-btn').forEach((b,i) => {
+  b.classList.toggle('active', ['he','both','en'][i]===lang);
+});
+renderAll();
+</script>
+</body>
+</html>
